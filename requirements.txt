@@ -1,0 +1,6 @@
+openai==1.14.3
+pywin32==306
+rich==13.7.0
+pyaudio==0.2.14
+python-dotenv==1.0.1
+vosk==0.3.45
