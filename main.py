@@ -107,11 +107,29 @@ class AIOpsAssistant:
                 return True
             console.print("[cyan]请开始说话...[/cyan]")
             voice_text = self.voice_input.listen()
-            if voice_text:
-                console.print(f"[cyan]识别到:[/cyan] {voice_text}")
-                self.process_command(voice_text)
-            else:
+            if not voice_text:
                 console.print("[red]无法识别语音，请重试或使用文本输入[/red]")
+                return True
+
+            # 语音识别结果确认/纠正环节
+            # Vosk 轻量模型中文识别经常出错，这里给用户一次修正机会再决定是否继续
+            console.print(f"\n[cyan]识别到:[/cyan] [bold yellow]{voice_text}[/bold yellow]")
+            console.print("[dim]按回车直接使用识别结果；输入文字修正后执行；输入 n 取消[/dim]")
+            try:
+                confirm = console.input("[bold green]>>>[/bold green] ").strip()
+            except KeyboardInterrupt:
+                console.print("\n[yellow]已取消语音输入[/yellow]")
+                return True
+
+            if confirm.lower() == "n":
+                console.print("[yellow]已取消本次语音输入[/yellow]")
+                return True
+
+            # 用户输入了修正文字，用修正后的文本代替识别结果
+            final_text = confirm if confirm else voice_text
+            if confirm:
+                console.print(f"[green]使用修正文本:[/green] {final_text}")
+            self.process_command(final_text)
             return True
 
         self.process_command(user_input)

@@ -17,6 +17,12 @@ class NLUEngine:
         self.max_tokens = LLM_CONFIG["max_tokens"]
 
         from openai import OpenAI
+        import httpx
+
+        # 关键：trust_env=False 让 httpx 不读取 Windows 系统代理 / 环境变量代理
+        # 否则开着 Clash/V2ray 等代理软件时，请求会被转发到国外节点，
+        # 国内 API（如讯飞 spark-api-open.xf-yun.com）会 SSL 握手失败 -> Connection error
+        http_client = httpx.Client(trust_env=False, timeout=30.0)
 
         if self.provider == "spark":
             self.base_url = LLM_CONFIG["base_url"]
@@ -28,12 +34,14 @@ class NLUEngine:
 
             self.client = OpenAI(
                 api_key=f"{api_key}:{api_secret}",
-                base_url=self.base_url
+                base_url=self.base_url,
+                http_client=http_client
             )
         else:
             self.client = OpenAI(
                 api_key=LLM_CONFIG["api_key"],
-                base_url=LLM_CONFIG["base_url"]
+                base_url=LLM_CONFIG["base_url"],
+                http_client=http_client
             )
 
     def translate_to_command(self, user_input: str) -> Dict[str, str]:
